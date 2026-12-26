@@ -1,0 +1,31 @@
+<!doctype html><body style="background:#e9c6cf"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+const R=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setSize(1400,1400);R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.78;document.body.append(R.domElement);R.domElement.style.width='500px';R.domElement.style.height='500px'
+const env=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.03).texture
+const satin=c=>new T.MeshPhysicalMaterial({color:c,roughness:.36,metalness:.08,sheen:.8,sheenColor:new T.Color('#fff0f2'),sheenRoughness:.4,side:T.DoubleSide,envMapIntensity:.7})
+const pearl=new T.MeshPhysicalMaterial({color:'#f0dcd6',roughness:.24,clearcoat:1,clearcoatRoughness:.12,sheen:1,sheenColor:new T.Color('#f3c9d6'),iridescence:.5,iridescenceIOR:1.6,envMapIntensity:.62})
+const gold=new T.MeshPhysicalMaterial({color:'#e2b98c',metalness:1,roughness:.2,envMapIntensity:1.3})
+function surf(f,nu,nv,m){const g=new T.BufferGeometry(),p=[],ix=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++)p.push(...f(i/nu,j/nv));for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+nv+1;ix.push(a,b,a+1,b,b+1,a+1)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return new T.Mesh(g,m)}
+function bow(m){const G=new T.Group();
+ for(const s of[-1,1]){
+  G.add(surf((u,v)=>{const a=u*Math.PI*2,k=(1-Math.cos(a))/2,w=.17+.62*Math.pow(k,.8),y=(v-.5)*2;
+   const pl=(1-k)*(.05*Math.sin(v*22))+k*.035*Math.sin(v*9+a*2);
+   return[s*(.08+1.45*Math.pow(k,.75)-.12*y*y*k),y*w+.16*k+Math.sin(a)*.05,Math.sin(a)*(.34+.05*Math.cos(y*2))+pl]},140,60,m))
+  G.add(surf((u,v)=>{const y=(v-.5)*2,w=.1+.3*Math.pow(u,.6),notch=u>.93?(1-Math.abs(y))*.16*((u-.93)/.07):0;
+   const x=s*(.05+.78*Math.pow(u,1.15)),yy=-1.95*u+notch;
+   return[x+y*w*.95,yy+y*w*.35*s,-.14+.14*Math.sin(u*7+s+y*.6)+.04*Math.sin(v*12)*(1-u)]},120,40,m))}
+ const k=surf((u,v)=>{const a=u*Math.PI*2,y=(v-.5)*2;return[Math.cos(a)*(.2+.03*y*y),y*.235,Math.sin(a)*.27+.02*Math.sin(v*24)]},80,60,m);k.position.z=.06;G.add(k);return G}
+function heart(sz,m){const s=new T.Shape();s.moveTo(0,-.55);s.bezierCurveTo(-.95,.1,-.62,.8,-.2,.72);s.bezierCurveTo(-.05,.69,0,.55,0,.45);s.bezierCurveTo(0,.55,.05,.69,.2,.72);s.bezierCurveTo(.62,.8,.95,.1,0,-.55);const g=new T.ExtrudeGeometry(s,{depth:.05,bevelEnabled:true,bevelSize:.13,bevelThickness:.15,bevelSegments:14,curveSegments:40});g.center();const h=new T.Mesh(g,m);h.scale.setScalar(sz);return h}
+const P=(x,y,z,r)=>{const m=new T.Mesh(new T.SphereGeometry(r,48,32),pearl);m.position.set(x,y,z);return m}
+function scene(g){const S=new T.Scene();S.environment=env;const k=new T.DirectionalLight('#fff4ee',1.7);k.position.set(-3,4,5);S.add(k);const f=new T.DirectionalLight('#f7c2d2',.7);f.position.set(4,-1,3);S.add(f);S.add(g);return S}
+const items={}
+{const b=bow(satin('#dd8ba2'));b.rotation.set(.05,-.12,-.06);b.position.y=.5;items['satin-bow']=b}
+{const b=bow(satin('#74203f'));b.rotation.set(.05,.1,.05);b.position.y=.5;items['cherry-bow']=b}
+{const G=new T.Group(),n=43;for(let i=0;i<n;i++){const a=-Math.PI*.86+ (i/(n-1))*Math.PI*1.72-Math.PI/2;G.add(P(Math.cos(a)*1.42,Math.sin(a)*1.3+.12,Math.sin(a)*-.12,.094))}
+ const h=heart(.42,gold);h.position.set(0,-1.55,.12);G.add(h);const r=new T.Mesh(new T.TorusGeometry(.07,.018,16,40),gold);r.position.set(0,-1.29,.1);G.add(r);items['pearl-choker']=G}
+{const G=new T.Group();for(const s of[-1,1]){const b=bow(satin('#e09db0'));b.scale.setScalar(.48);b.position.set(s*.86,.85,0);b.rotation.z=s*-.05;G.add(b);for(let i=0;i<3;i++)G.add(P(s*.86,.58-i*.27-[0,.02,.1][i],.24,[.1,.13,.2][i]))}G.position.y=-.1;items['bow-earrings']=G}
+const cam=new T.PerspectiveCamera(28,1,.1,50);cam.position.set(0,0,8.2)
+for(const[k,g]of Object.entries(items)){R.render(scene(g),cam);const b=await new Promise(r=>R.domElement.toBlob(r));await fetch('/save/'+k,{method:'POST',body:b})}
+document.title='done'
+</script>
